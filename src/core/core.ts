@@ -1,7 +1,9 @@
 import { type Command, saveOutput } from "@/core/parser";
 import Intersection from "@/core/intersection";
 
-export default function startSimultaion(commands: Command[]) {
+let static_intersection: Intersection | null = null;
+
+export default function startSimultaion(commands: Command[], output: string) {
   const intersection = new Intersection();
   for (const command of commands) {
     intersection.feed(command);
@@ -9,5 +11,16 @@ export default function startSimultaion(commands: Command[]) {
 
   const result = intersection.getHistory();
 
-  saveOutput("output.json", result || "");
+  saveOutput(output, result || "");
+}
+
+export function getIntersection(): Intersection {
+  if (!static_intersection) {
+    static_intersection = new Intersection();
+  }
+  return static_intersection;
+}
+
+export function resetIntersection() {
+  static_intersection = null;
 }

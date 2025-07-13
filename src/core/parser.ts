@@ -21,7 +21,7 @@ type ParserResult = {
  * @param filePath - The path to the input file.
  * @returns An object containing the parsed commands or an error message.
  */
-export function parseInput(filePath: string): ParserResult {
+export function parseFile(filePath: string): ParserResult {
   if (!fs.existsSync(filePath)) {
     return {
       commands: [],
@@ -47,6 +47,29 @@ export function parseInput(filePath: string): ParserResult {
     return {
       commands: [],
       error: `Error reading file: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    };
+  }
+}
+
+export function parseInput(input: string): ParserResult {
+  try {
+    const data = JSON.parse(input)["commands"] as Command[];
+    if (!Array.isArray(data)) {
+      return {
+        commands: [],
+        error: "Invalid format: 'commands' should be an array.",
+      };
+    }
+
+    return {
+      commands: data,
+    };
+  } catch (error) {
+    return {
+      commands: [],
+      error: `Error parsing input: ${
         error instanceof Error ? error.message : String(error)
       }`,
     };

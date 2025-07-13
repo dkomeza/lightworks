@@ -1,13 +1,35 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Vite + React + TS</title>
+    <title>Vite + TS</title>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <div class="fixed top-0 left-0 w-full">
+      <div class="flex justify-center">
+        <div class="flex rounded-full mt-20 overflow-hidden">
+          <button
+            class="p-2 px-4 backdrop-blur-2xl bg-white/50 hover:bg-gray-100/75 transition-all"
+          >
+            a
+          </button>
+          <div class="w-px h-auto bg-gray-200"></div>
+          <button
+            class="p-2 px-4 backdrop-blur-2xl bg-white/50 hover:bg-gray-100/75 transition-all"
+          >
+            a
+          </button>
+          <div class="w-px h-auto bg-gray-200"></div>
+          <button
+            class="p-2 px-4 backdrop-blur-2xl bg-white/50 hover:bg-gray-100/75 transition-all"
+          >
+            a
+          </button>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
