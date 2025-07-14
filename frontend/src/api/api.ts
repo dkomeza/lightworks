@@ -1,47 +1,79 @@
 import Intersection from "@/entities/Intersection";
 import { getIntersection, setIntersection } from "@/main";
-import type { Direction } from "@shared/types";
+import type { Command, Direction } from "@shared/types";
+import { directionToRoadName } from "@shared/utils";
 
-async function fetchIntersectionData() {
-  try {
-    const response = await fetch("/api/");
-    if (!response.ok) {
-      throw new Error("Network response was not ok");
-    }
-    const data = await response.json();
-    console.log("Intersection data fetched:", data);
-    return data;
-  } catch (error) {
-    console.error("There was a problem with the fetch operation:", error);
+export default class API {
+  static async init() {
+    const data = await this.fetchIntersection();
+
+    setIntersection(new Intersection(data));
   }
-}
 
-export default async function initAPI() {
-  const data = await fetchIntersectionData();
-
-  setIntersection(new Intersection(data));
-}
-
-export async function createNewLane(road: Direction) {
-  try {
-    const response = await fetch("/api/lane", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ road }),
-    });
-
-    if (!response.ok) {
-      throw new Error("Network response was not ok");
+  static async fetchIntersection() {
+    try {
+      const response = await fetch("/api/");
+      if (!response.ok) {
+        throw new Error("Network response was not ok");
+      }
+      const data = await response.json();
+      return data;
+    } catch (error) {
+      console.error("There was a problem with the fetch operation:", error);
     }
+  }
 
-    const result = await response.json();
-    const intersection = getIntersection();
-    if (intersection) {
-      intersection.updateState(result);
+  static async newLane(road: Direction) {
+    const command: Command = {
+      type: "addLane",
+      road: directionToRoadName(road),
+    };
+
+    await this.sendCommand(command);
+  }
+
+  static async sendCommand(command: Command) {
+    try {
+      const response = await fetch("/api/command", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ command }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Network response was not ok");
+      }
+
+      const result = await response.json();
+      console.log(result);
+      const intersection = getIntersection();
+      if (intersection) {
+        intersection.updateState(result);
+      }
+    } catch (error) {
+      console.error(
+        "There was a problem with the send command operation:",
+        error
+      );
     }
-  } catch (error) {
-    console.error("There was a problem with the create lane operation:", error);
+  }
+
+  static async reset() {
+    try {
+      const response = await fetch("/api/reset", {
+        method: "POST",
+      });
+
+      if (!response.ok) {
+        throw new Error("Network response was not ok");
+      }
+
+      const data = await response.json();
+      setIntersection(new Intersection(data));
+    } catch (error) {
+      console.error("There was a problem with the reset operation:", error);
+    }
   }
 }

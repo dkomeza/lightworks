@@ -1,15 +1,7 @@
+import type VolatileFile from "formidable/VolatileFile";
 import * as fs from "fs";
-
-export type Command =
-  | {
-      type: "step";
-    }
-  | {
-      type: "addVehicle";
-      vehicleId: string;
-      startRoad: string;
-      endRoad: string;
-    };
+import { Writable } from "stream";
+import type { Command } from "@shared/types";
 
 type ParserResult = {
   commands: Command[];
@@ -74,6 +66,31 @@ export function parseInput(input: string): ParserResult {
       }`,
     };
   }
+}
+
+export class ResultWritable extends Writable {
+  public result?: ParserResult;
+  private chunks: Buffer[] = [];
+
+  _write(
+    chunk: any,
+    encoding: BufferEncoding,
+    callback: (error?: Error | null) => void
+  ) {
+    this.chunks.push(Buffer.from(chunk, encoding));
+    callback();
+  }
+
+  _final(callback: (error?: Error | null) => void) {
+    const buffer = Buffer.concat(this.chunks);
+    const content = buffer.toString("utf-8");
+    this.result = parseInput(content);
+    callback();
+  }
+}
+
+export function fileHandler(file?: VolatileFile): ResultWritable {
+  return new ResultWritable();
 }
 
 export function saveOutput(filePath: string, data: any): void {

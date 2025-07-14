@@ -1,5 +1,6 @@
-import { type Command, saveOutput } from "@/core/parser";
+import { saveOutput } from "@/core/parser";
 import Intersection from "@/core/intersection";
+import type { Command } from "@shared/types";
 
 let static_intersection: Intersection | null = null;
 
@@ -23,4 +24,7 @@ export function getIntersection(): Intersection {
 
 export function resetIntersection() {
   static_intersection = null;
+
+  static_intersection = new Intersection();
+  return static_intersection;
 }

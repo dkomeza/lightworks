@@ -23,20 +23,50 @@ export type History = {
   }[];
 };
 
+export type RoadType = "north" | "east" | "south" | "west";
+
+export type Command =
+  | {
+      type: "step";
+    }
+  | {
+      type: "addVehicle";
+      vehicleId: string;
+      startRoad: RoadType;
+      endRoad: RoadType;
+    }
+  | {
+      type: "addLane";
+      road: RoadType;
+    }
+  | {
+      type: "removeLane";
+      road: RoadType;
+      laneId: string;
+    };
+
+export type VehicleState = {
+  id: string;
+  from: Direction;
+  to: Direction;
+  turn: TurnDirection;
+  wait: number; // Wait time
+  annoyance: number; // Annoyance level
+};
+
+export type LaneState = {
+  id: string;
+  type: number; // Bitmask of TurnDirection
+  light: LightState;
+  vehicles: VehicleState[];
+};
+
+export type RoadState = {
+  id: string;
+  direction: Direction;
+  lanes: LaneState[];
+};
+
 export type IntersectionJson = {
-  roads: {
-    direction: Direction;
-    lanes: {
-      type: number; // Bitmask of TurnDirection
-      vehicles: {
-        id: string;
-        from: Direction;
-        to: Direction;
-        turn: TurnDirection;
-        wait: number; // Wait time
-        annoyance: number; // Annoyance level
-      }[];
-    }[];
-  }[];
-  history: History;
+  roads: RoadState[];
 };

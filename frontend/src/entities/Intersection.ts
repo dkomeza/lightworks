@@ -122,7 +122,7 @@ export default class Intersection {
 
     // Update roads based on the new state
     this.roads.forEach((road) => {
-      const roadData = state.roads.find((r) => r.direction === road.direction);
+      const roadData = state.roads.find((r) => r.id === road.id);
       if (roadData) {
         const res = road.updateState(roadData);
         if (res) {
@@ -139,23 +139,6 @@ export default class Intersection {
       if (oldMesh) {
         // Remove the old mesh after adding the new one to prevent flickering
         this.entity.remove(oldMesh);
-      }
-    }
-  }
-
-  // addVehicle(vehicle: Vehicle, road: Direction) {
-  //   const roadInstance = this.roads.find((r) => r.direction === road);
-  //   if (roadInstance) {
-  //     roadInstance.addVehicle(vehicle);
-  //   } else {
-  //     console.warn(`No road found in direction: ${road}`);
-  //   }
-  // }
-
-  step(): void {
-    // Update vehicles in all roads
-    for (const road of this.roads) {
-      for (const vehicle of road.vehicles) {
       }
     }
   }

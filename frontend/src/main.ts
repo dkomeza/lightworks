@@ -8,13 +8,54 @@ import Intersection from "./entities/Intersection";
 import setupEnvironment from "./entities/Environment";
 import Stats from "stats.js";
 import gsap from "gsap";
-import initAPI from "./api/api";
+import API from "./api/api";
+import ui from "./ui";
+import type { Command } from "@shared/types";
 
 const raycaster = new THREE.Raycaster();
 const stats = new Stats();
 
 let intersection: Intersection | null = null;
 let scene: THREE.Scene | null = null;
+
+let commandQueue: Command[] = [
+  {
+    type: "addVehicle",
+    vehicleId: "vehicle1",
+    startRoad: "south",
+    endRoad: "north",
+  },
+  {
+    type: "addVehicle",
+    vehicleId: "vehicle2",
+    startRoad: "north",
+    endRoad: "south",
+  },
+  {
+    type: "step",
+  },
+  {
+    type: "step",
+  },
+  {
+    type: "addVehicle",
+    vehicleId: "vehicle3",
+    startRoad: "west",
+    endRoad: "south",
+  },
+  {
+    type: "addVehicle",
+    vehicleId: "vehicle4",
+    startRoad: "west",
+    endRoad: "south",
+  },
+  {
+    type: "step",
+  },
+  {
+    type: "step",
+  },
+];
 
 function sceneSetup() {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -170,7 +211,7 @@ function init() {
       });
     } else if (event.code === "Space") {
       if (intersection) {
-        intersection.step();
+        simulationStep();
       }
     }
   });
@@ -186,7 +227,8 @@ function init() {
   }
   animate();
 
-  initAPI();
+  API.init();
+  ui.setCommands(commandQueue);
 }
 
 export function setIntersection(i: Intersection) {
@@ -202,8 +244,69 @@ export function setIntersection(i: Intersection) {
   }
 }
 
-export function getIntersection(): Intersection | null{
+export function getIntersection(): Intersection | null {
   return intersection;
 }
+
+function handleFileUpload(event: Event) {
+  event.preventDefault();
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+
+  if (!file) {
+    console.error("No file selected");
+    return;
+  }
+
+  input.value = ""; // Clear the input value to allow re-uploading the same file
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const content = e.target?.result as string;
+    try {
+      const jsonData = JSON.parse(content);
+      commandQueue.push(...jsonData.commands);
+      console.log("Commands loaded:", commandQueue);
+      ui.setCommands(commandQueue);
+    } catch (error) {
+      console.error("Error parsing JSON:", error);
+    }
+  };
+  reader.onerror = (error) => {
+    console.error("Error reading file:", error);
+  };
+  reader.readAsText(file);
+}
+
+function simulationStep() {
+  if (!intersection) {
+    return;
+  }
+  // Process commands from the queue
+  if (commandQueue.length > 0) {
+    const command = commandQueue.shift();
+    console.log("Processing command:", command);
+    if (command) {
+      API.sendCommand(command);
+    }
+    ui.setCommands(commandQueue);
+  }
+}
+
+function resetSimulation() {
+  API.reset();
+}
+
+declare global {
+  interface Window {
+    handleFileUpload: (event: Event) => void;
+    simulationStep: () => void;
+    resetSimulation: () => void;
+  }
+}
+
+window.handleFileUpload = handleFileUpload;
+window.simulationStep = simulationStep;
+window.resetSimulation = resetSimulation;
 
 init();

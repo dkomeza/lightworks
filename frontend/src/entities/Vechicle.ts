@@ -1,12 +1,12 @@
 import { gltfLoader } from "@/utils/loader";
 import * as THREE from "three";
-import { type Direction } from "./Road";
+import { type Direction } from "@shared/types";
 
 export class Vehicle {
   entity: THREE.Object3D;
   target: Direction;
 
-  constructor(target: Direction = "north") {
+  constructor(target: Direction) {
     this.entity = new THREE.Object3D();
     this.target = target;
 

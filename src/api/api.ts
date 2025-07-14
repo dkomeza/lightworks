@@ -1,6 +1,8 @@
 import express from "express";
-import { getIntersection } from "@/core/core";
+import formidable from "formidable";
+import { getIntersection, resetIntersection } from "@/core/core";
 import type { Direction } from "@shared/types";
+import type { Command } from "@shared/types";
 
 const app = express();
 app.use(express.json());
@@ -12,21 +14,47 @@ app.get("/api/", (_req, res) => {
   res.json(intersection.json());
 });
 
-app.post("/api/", (req, res) => {});
+app.post("/api/command", (req, res) => {
+  const { command } = req.body as { command: Command };
 
-app.post("/api/lane", (req, res) => {
-  const { road } = req.body as { road: Direction };
-
-  getIntersection().addLane(road);
-  res.json(getIntersection().json());
+  const intersection = getIntersection();
+  try {
+    intersection.feed(command);
+    const result = intersection.json();
+    res.json(result);
+  } catch (error) {
+    return res.status(400).json({
+      error: `Error processing command: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    });
+  }
 });
 
-app.delete("/api/lane/:direction/:lane", (req, res) => {
-  const direction = parseInt(req.params.direction, 10) as Direction;
-  const lane = parseInt(req.params.lane, 10);
+app.post("/api/reset", (_req, res) => {
+  const intersection = resetIntersection();
+  res.json(intersection.json());
+});
 
-  getIntersection().removeLane(direction, lane);
-  res.json(getIntersection().json());
+// app.post("/api/lane", (req, res) => {
+//   const { road } = req.body as { road: Direction };
+
+//   getIntersection().addLane(road);
+//   res.json(getIntersection().json());
+// });
+
+// app.delete("/api/lane/:direction/:lane", (req, res) => {
+//   const direction = parseInt(req.params.direction, 10) as Direction;
+//   const lane = parseInt(req.params.lane, 10);
+
+//   getIntersection().removeLane(direction, lane);
+//   res.json(getIntersection().json());
+// });
+
+app.use((req, res, next) => {
+  res.status(404).json({
+    error: "Not Found",
+  });
 });
 
 export default function createApi() {

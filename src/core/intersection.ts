@@ -1,8 +1,8 @@
-import type { Command } from "./parser";
 import {
   Direction,
   type History,
   type IntersectionJson,
+  type Command,
   LightState,
   TurnDirection,
 } from "@shared/types";
@@ -92,6 +92,7 @@ class Vehicle {
 }
 
 class Lane {
+  id: string;
   vehicles: Vehicle[] = [];
   lightState: LightState = LightState.RED; // Default light state
   type: number;
@@ -101,6 +102,8 @@ class Lane {
       TurnDirection.LEFT |
       TurnDirection.RIGHT
   ) {
+    this.id = `lane-${crypto.randomUUID()}`;
+
     this.vehicles = [];
     this.type = type;
   }
@@ -119,10 +122,13 @@ class Lane {
 }
 
 class Road {
+  id: string;
   lanes: Lane[] = [];
   direction: Direction;
 
   constructor(direction: Direction) {
+    this.id = `road-${crypto.randomUUID()}`;
+
     this.direction = direction;
     this.addLane();
   }
@@ -161,10 +167,12 @@ class Road {
     this.redoLaneMarks(); // Update the lane types after adding a new lane
   }
 
-  removeLane(laneIndex: number): void {
-    if (laneIndex < 0 || laneIndex >= this.lanes.length) {
-      throw new Error(`Invalid lane index: ${laneIndex}`);
+  removeLane(laneId: string): void {
+    const laneIndex = this.lanes.findIndex((lane) => lane.id === laneId);
+    if (laneIndex === -1) {
+      return;
     }
+
     this.lanes.splice(laneIndex, 1);
     this.redoLaneMarks(); // Update the lane types after removing a lane
   }
@@ -221,6 +229,17 @@ export default class Intersection {
         this.roads[startDirection].addVehicle(vehicle);
         break;
       }
+      case "addLane": {
+        const roadDirection = directionNameToEnum(command.road);
+        this.addLane(roadDirection);
+        break;
+      }
+      case "removeLane": {
+        const roadDirection = directionNameToEnum(command.road);
+        const laneId = command.laneId;
+        this.removeLane(roadDirection, laneId);
+        break;
+      }
     }
   }
 
@@ -231,9 +250,12 @@ export default class Intersection {
   public json(): IntersectionJson {
     return {
       roads: this.roads.map((road) => ({
+        id: road.id,
         direction: road.direction,
         lanes: road.lanes.map((lane) => ({
+          id: lane.id,
           type: lane.type,
+          light: lane.lightState,
           vehicles: lane.vehicles.map((vehicle) => ({
             id: vehicle.id,
             from: vehicle.from,
@@ -244,7 +266,6 @@ export default class Intersection {
           })),
         })),
       })),
-      history: this.history,
     };
   }
 
@@ -258,7 +279,7 @@ export default class Intersection {
     road.addLane();
   }
 
-  public removeLane(direction: Direction, lane: number): void {
+  public removeLane(direction: Direction, lane: string): void {
     const road = this.roads[direction];
 
     if (!road) {
