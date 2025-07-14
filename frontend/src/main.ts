@@ -22,14 +22,20 @@ let commandQueue: Command[] = [
   {
     type: "addVehicle",
     vehicleId: "vehicle1",
-    startRoad: "south",
+    startRoad: "east",
+    endRoad: "south",
+  },
+  {
+    type: "addVehicle",
+    vehicleId: "vehicle2",
+    startRoad: "west",
     endRoad: "north",
   },
   {
     type: "addVehicle",
     vehicleId: "vehicle2",
     startRoad: "north",
-    endRoad: "south",
+    endRoad: "west",
   },
   {
     type: "step",
@@ -37,24 +43,27 @@ let commandQueue: Command[] = [
   {
     type: "step",
   },
-  {
-    type: "addVehicle",
-    vehicleId: "vehicle3",
-    startRoad: "west",
-    endRoad: "south",
-  },
-  {
-    type: "addVehicle",
-    vehicleId: "vehicle4",
-    startRoad: "west",
-    endRoad: "south",
-  },
-  {
-    type: "step",
-  },
-  {
-    type: "step",
-  },
+  // {
+  //   type: "step",
+  // },
+  // {
+  //   type: "addVehicle",
+  //   vehicleId: "vehicle3",
+  //   startRoad: "west",
+  //   endRoad: "south",
+  // },
+  // {
+  //   type: "addVehicle",
+  //   vehicleId: "vehicle4",
+  //   startRoad: "west",
+  //   endRoad: "south",
+  // },
+  // {
+  //   type: "step",
+  // },
+  // {
+  //   type: "step",
+  // },
 ];
 
 function sceneSetup() {
@@ -163,7 +172,7 @@ function onClick(
   }
 }
 
-function init() {
+async function init() {
   const { renderer, scene: newScene, camera } = sceneSetup();
   scene = newScene; // Store the scene globally for later use
 
@@ -227,7 +236,13 @@ function init() {
   }
   animate();
 
-  API.init();
+  await API.init();
+  await API.reset();
+
+  for (let i = 0; i < 2; i++) {
+    await simulationStep();
+  }
+
   ui.setCommands(commandQueue);
 }
 
@@ -278,7 +293,7 @@ function handleFileUpload(event: Event) {
   reader.readAsText(file);
 }
 
-function simulationStep() {
+async function simulationStep() {
   if (!intersection) {
     return;
   }
@@ -287,7 +302,7 @@ function simulationStep() {
     const command = commandQueue.shift();
     console.log("Processing command:", command);
     if (command) {
-      API.sendCommand(command);
+      await API.sendCommand(command);
     }
     ui.setCommands(commandQueue);
   }

@@ -1,4 +1,4 @@
-import type { Vehicle } from "./Vechicle";
+import { Vehicle } from "./Vechicle";
 import { gltfLoader, svgLoader, textureLoader } from "@/utils/loader";
 import * as THREE from "three";
 import {
@@ -6,8 +6,12 @@ import {
   LightState,
   TurnDirection,
   type IntersectionJson,
+  type LaneState,
+  type VehicleState,
 } from "@shared/types";
 import API from "@/api/api";
+import gsap from "gsap";
+import type Intersection from "./Intersection";
 
 const LANE_WIDTH = 2; // Width of a single lane
 
@@ -60,110 +64,12 @@ class RoadLights {
         this.entity.add(lightMesh);
       });
     }
-
-    // if (
-    //   this.entity.children.find((child) =>
-    //     child.name.startsWith("traffic-light")
-    //   )
-    // ) {
-    //   const existingLights = this.entity.children.filter((child) =>
-    //     child.name.startsWith("traffic-light")
-    //   ) as THREE.Mesh[];
-
-    //   for (let i = 0; i < this.lanes.length; i++) {
-    //     if (i < existingLights.length) {
-    //       const light = existingLights[i];
-    //       light.position.set(
-    //         (i - this.lanes.length / 2) * LANE_WIDTH + LANE_WIDTH / 2,
-    //         2.05,
-    //         0.4
-    //       );
-    //       light.castShadow = true; // Enable shadow casting for the light
-    //       light.receiveShadow = true; // Enable shadow receiving for the light
-    //     } else {
-    //       const lightClone = existingLights[0].clone();
-    //       lightClone.name = `traffic-light-${i}`;
-    //       if (lightClone) {
-    //         lightClone.position.set(
-    //           (i - this.lanes.length / 2) * LANE_WIDTH + LANE_WIDTH / 2,
-    //           2.05,
-    //           0.4
-    //         );
-    //         lightClone.castShadow = true; // Enable shadow casting for the light clone
-    //         lightClone.receiveShadow = true; // Enable shadow receiving for the light clone
-    //         this.entity.add(lightClone);
-    //       } else {
-    //         console.warn("Traffic Light model not found for cloning.");
-    //       }
-    //     }
-    //   }
-    // } else {
-    //   gltfLoader.load("/models/roads/traffic-light.glb", (gltf) => {
-    //     const lightMesh = gltf.scene;
-    //     lightMesh.traverse((child) => {
-    //       // @ts-ignore
-    //       if (child.isMesh) {
-    //         child.castShadow = true; // Enable shadow casting for the light mesh
-    //         // child.receiveShadow = true; // Enable shadow receiving for the light mesh
-    //       }
-    //     });
-    //     lightMesh.rotation.y = -Math.PI / 2;
-    //     lightMesh.scale.set(0.4, 0.4, 0.4); // Scale the light mesh to fit the road
-    //     lightMesh.traverse((child) => {
-    //       // @ts-ignore
-    //       if (child.isMesh) {
-    //         let material;
-    //         if (child.name === "Icosphere") {
-    //           material = new THREE.MeshStandardMaterial({
-    //             color: 0x00cc00, // Default yellow color for the light
-    //             emissive: 0x00ff00, // Add emissive color for the yellow light
-    //             emissiveIntensity: 0, // Adjust emissive intensity for better visibility
-    //           });
-    //           child.name = "Bulb Green"; // Rename the bulb mesh
-    //         } else if (child.name === "Icosphere001") {
-    //           material = new THREE.MeshStandardMaterial({
-    //             color: 0xcc0000, // Default yellow color for the light
-    //             emissive: 0xff0000, // Add emissive color for the yellow light
-    //             emissiveIntensity: 1, // Adjust emissive intensity for better visibility
-    //           });
-    //           child.name = "Bulb Red"; // Rename the bulb mesh
-    //         } else if (child.name === "Icosphere002") {
-    //           material = new THREE.MeshStandardMaterial({
-    //             color: 0xcccc00, // Default yellow color for the light
-    //             emissive: 0xffff00, // Add emissive color for the yellow light
-    //             emissiveIntensity: 0, // Adjust emissive intensity for better visibility
-    //           });
-    //           child.name = "Bulb Yellow"; // Rename the bulb mesh
-    //         } else {
-    //           // @ts-ignore
-    //           material = new THREE.MeshStandardMaterial({
-    //             color: 0x3a3a3a, // Default white color
-    //           });
-    //         }
-
-    //         // @ts-ignore
-    //         child.material = material;
-    //       }
-    //     });
-
-    //     for (let i = 1; i < this.lanes.length; i++) {
-    //       const lightClone = lightMesh.clone();
-    //       lightClone.name = `traffic-light-${i}`;
-    //       lightClone.position.set(
-    //         (i - this.lanes.length / 2) * LANE_WIDTH + LANE_WIDTH / 2,
-    //         2.05,
-    //         0.4
-    //       );
-    //       lightClone.castShadow = true; // Enable shadow casting for the light clone
-    //       lightClone.receiveShadow = true; // Enable shadow receiving for the light clone
-    //       this.entity.add(lightClone);
-    //     }
-    //   });
-    // }
   }
 }
 
-class Lane {
+const LANE_START_OFFSET = 3;
+
+export class Lane {
   id: string;
   parent: Road; // Reference to the parent road
   type: number;
@@ -187,10 +93,22 @@ class Lane {
     this.entity = this.render();
     this.updateArrow(); // Update the arrow based on the lane type
     this.updateLightState(); // Update the light state based on the initial state
+
+    state.vehicles.forEach((vehicle, i) => {
+      const newVehicle = new Vehicle(vehicle);
+      this.vehicles.push(newVehicle); // Add the new vehicle to the lane
+      this.entity.add(newVehicle.get()); // Add the vehicle mesh to the lane
+      newVehicle.entity.position.set(
+        this.size.width / 2,
+        0.05,
+        3 * i + LANE_START_OFFSET
+      ); // Position the vehicle at the start of the lane
+    });
+
     this.parent = parent; // Set the parent road reference
   }
 
-  loadTextures(): THREE.MeshStandardMaterial {
+  private loadTextures(): THREE.MeshStandardMaterial {
     try {
       const diffuseMap = textureLoader.load(
         "/models/asphalt/asphalt_01_diff_1k.jpg"
@@ -368,6 +286,47 @@ class Lane {
     }
   }
 
+  private updateVehicles(state: VehicleState[]): void {
+    const vehiclesToRemove = this.vehicles.filter(
+      (v) => !state.some((sv) => sv.id === v.id)
+    );
+
+    const vehiclesToAdd = state.filter(
+      (sv) => !this.vehicles.some((v) => v.id === sv.id)
+    );
+
+    for (const vehicle of vehiclesToAdd) {
+      const newVehicle = new Vehicle(vehicle);
+      this.vehicles.push(newVehicle); // Add the new vehicle to the lane
+      this.entity.add(newVehicle.get()); // Add the vehicle mesh to the lane
+      newVehicle.entity.position.set(
+        this.size.width / 2,
+        0.05,
+        3 * (this.vehicles.length - 1) + LANE_START_OFFSET
+      ); // Position the vehicle at the end of the lane
+    }
+
+    for (const vehicle of vehiclesToRemove) {
+      const index = this.vehicles.findIndex((v) => v.id === vehicle.id);
+      if (index !== -1) {
+        const removedVehicle = this.vehicles.splice(index, 1)[0];
+        const intersection = this.parent.parent;
+
+        removedVehicle.animate(intersection, this, () => {
+          this.entity.remove(removedVehicle.get()); // Remove the vehicle mesh from the lane
+        }); // Animate the vehicle before removing it
+      }
+    }
+
+    this.vehicles.forEach((v, i) => {
+      gsap.to(v.entity.position, {
+        duration: 0.8,
+        z: 3 * i + LANE_START_OFFSET, // Update the position of each vehicle in the lane
+        ease: "power1.inOut",
+      });
+    });
+  }
+
   private render(): THREE.Object3D {
     const asphaltMaterial = this.loadTextures();
 
@@ -387,16 +346,55 @@ class Lane {
       laneMesh.name = "Return Lane";
     }
 
+    const startMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.1, 0.1, 0.1),
+      new THREE.MeshBasicMaterial({ transparent: true })
+    );
+    startMesh.position.set(width / 2, height / 2, 0.1); // Position the start mesh at the beginning of the lane
+    const endMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.1, 0.1, 0.1),
+      new THREE.MeshBasicMaterial({ transparent: true })
+    );
+    endMesh.position.set(width / 2, height / 2, length - 0.1); // Position the end mesh at the end of the lane
+
+    startMesh.visible = false; // Hide the start mesh
+    endMesh.visible = false; // Hide the end mesh
+
+    startMesh.name = "Start Position"; // Name the start mesh
+    endMesh.name = "End Position"; // Name the end mesh
+
+    laneMesh.add(startMesh); // Add the start mesh to the lane mesh
+    laneMesh.add(endMesh); // Add the end mesh to the lane mesh
+
     return laneMesh; // Return the road group with the lane mesh
+  }
+
+  public getPosition() {
+    const start = new THREE.Vector3();
+    const end = new THREE.Vector3();
+    const startMesh = this.entity.getObjectByName("Start Position");
+    const endMesh = this.entity.getObjectByName("End Position");
+
+    if (startMesh) {
+      startMesh.getWorldPosition(start);
+    } else {
+      console.warn("Start Position mesh not found in lane entity.");
+    }
+
+    if (endMesh) {
+      endMesh.getWorldPosition(end);
+    } else {
+      console.warn("End Position mesh not found in lane entity.");
+    }
+
+    return { start, end };
   }
 
   get(): THREE.Object3D {
     return this.entity;
   }
 
-  public updateState(
-    state: IntersectionJson["roads"][number]["lanes"][number]
-  ): void {
+  public updateState(state: LaneState): void {
     if (this.light !== state.light) {
       this.light = state.light;
       this.updateLightState(); // Update the light state if it has changed
@@ -405,12 +403,8 @@ class Lane {
       this.type = state.type;
       this.updateArrow(); // Update the arrow if the type has changed
     }
-  }
 
-  addVehicle(vehicle: Vehicle): void {
-    const v = vehicle.get();
-    v.position.set(this.size.width / 2, 0.05, 2); // Position the vehicle
-    this.entity.add(v);
+    this.updateVehicles(state.vehicles); // Update vehicles based on the new state
   }
 }
 
@@ -421,10 +415,12 @@ export default class Road {
   entity: THREE.Group;
   initialized = false;
   lights: RoadLights; // Reference to the road lights
+  parent: Intersection;
 
-  constructor(state: IntersectionJson["roads"][number]) {
+  constructor(state: IntersectionJson["roads"][number], parent: Intersection) {
     this.id = state.id;
     this.direction = state.direction;
+    this.parent = parent; // Set the parent intersection reference
 
     this.entity = new THREE.Group();
     this.entity.name = `Road-${state.direction}`;
@@ -497,20 +493,6 @@ export default class Road {
     }
 
     return roadChanged;
-  }
-
-  addVehicle(vehicle: Vehicle): void {
-    // this.vehicles.push(vehicle);
-    // const relativeDirection = vehicleTargetToRelativeDirection(
-    //   this.direction,
-    //   vehicle.target
-    // );
-    // const targetLane = this.lanes.find(
-    //   (lane) => lane.type === relativeDirection || lane.type === "every"
-    // );
-    // if (targetLane) {
-    //   targetLane.addVehicle(vehicle);
-    // }
   }
 
   private drawLaneMarkings(): void {

@@ -1,7 +1,5 @@
 import express from "express";
-import formidable from "formidable";
 import { getIntersection, resetIntersection } from "@/core/core";
-import type { Direction } from "@shared/types";
 import type { Command } from "@shared/types";
 
 const app = express();

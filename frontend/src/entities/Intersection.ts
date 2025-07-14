@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import Road from "./Road";
 import { textureLoader } from "@/utils/loader";
-import { type IntersectionJson } from "@shared/types";
+import { Direction, type IntersectionJson } from "@shared/types";
 
 export default class Intersection {
   entity: THREE.Group;
@@ -14,7 +14,7 @@ export default class Intersection {
     this.entity.name = "Intersection";
 
     state.roads.forEach((roadData) => {
-      const road = new Road(roadData);
+      const road = new Road(roadData, this);
       this.roads.push(road);
       this.entity.add(road.get()); // Add the road to the intersection entity
     });
