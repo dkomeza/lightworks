@@ -202,4 +202,8 @@ export function setIntersection(i: Intersection) {
   }
 }
 
+export function getIntersection(): Intersection | null{
+  return intersection;
+}
+
 init();

@@ -1,5 +1,5 @@
 import Intersection from "@/entities/Intersection";
-import { setIntersection } from "@/main";
+import { getIntersection, setIntersection } from "@/main";
 import type { Direction } from "@shared/types";
 
 async function fetchIntersectionData() {
@@ -37,7 +37,10 @@ export async function createNewLane(road: Direction) {
     }
 
     const result = await response.json();
-    setIntersection(new Intersection(result));
+    const intersection = getIntersection();
+    if (intersection) {
+      intersection.updateState(result);
+    }
   } catch (error) {
     console.error("There was a problem with the create lane operation:", error);
   }

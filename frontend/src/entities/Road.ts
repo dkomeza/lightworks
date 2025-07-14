@@ -25,90 +25,142 @@ class RoadLights {
   render() {
     this.entity.position.set(0, -0.05, 0);
 
-    gltfLoader.load("/models/roads/sign-highway-wide.glb", (gltf) => {
-      const lightMesh = gltf.scene.children[0] as THREE.Mesh;
-      lightMesh.rotation.y = Math.PI / 2; // Rotate the light to face upwards
-      lightMesh.castShadow = true; // Enable shadow casting for the light mesh
-
-      lightMesh.name = "Handler";
-      lightMesh.geometry.computeBoundingBox();
-
-      if (!lightMesh.geometry.boundingBox) {
+    if (this.entity.getObjectByName("Handler")) {
+      const handler = this.entity.getObjectByName("Handler") as THREE.Mesh;
+      handler.geometry.computeBoundingBox();
+      if (!handler.geometry.boundingBox) {
         return;
       }
 
       const width =
-        lightMesh.geometry.boundingBox.max.z -
-        lightMesh.geometry.boundingBox.min.z;
-
+        handler.geometry.boundingBox.max.z - handler.geometry.boundingBox.min.z;
       const targetWidth = LANE_WIDTH * this.lanes.length + 2; // Width of the light based on the number of lanes
-
       const scale = targetWidth / width;
-      lightMesh.scale.set(scale, 4, scale); // Scale the light mesh to fit the
-      this.entity.add(lightMesh);
-    });
+      handler.scale.set(scale, 4, scale); // Scale the light mesh to fit the road
+    } else {
+      gltfLoader.load("/models/roads/sign-highway-wide.glb", (gltf) => {
+        const lightMesh = gltf.scene.children[0] as THREE.Mesh;
+        lightMesh.rotation.y = Math.PI / 2; // Rotate the light to face upwards
+        lightMesh.castShadow = true; // Enable shadow casting for the light mesh
 
-    gltfLoader.load("/models/roads/traffic-light.glb", (gltf) => {
-      const lightMesh = gltf.scene;
-      lightMesh.traverse((child) => {
-        // @ts-ignore
-        if (child.isMesh) {
-          child.castShadow = true; // Enable shadow casting for the light mesh
-          // child.receiveShadow = true; // Enable shadow receiving for the light mesh
+        lightMesh.name = "Handler";
+        lightMesh.geometry.computeBoundingBox();
+
+        if (!lightMesh.geometry.boundingBox) {
+          return;
         }
+
+        const width =
+          lightMesh.geometry.boundingBox.max.z -
+          lightMesh.geometry.boundingBox.min.z;
+
+        const targetWidth = LANE_WIDTH * this.lanes.length + 2; // Width of the light based on the number of lanes
+
+        const scale = targetWidth / width;
+        lightMesh.scale.set(scale, 4, scale); // Scale the light mesh to fit the
+        this.entity.add(lightMesh);
       });
-      lightMesh.rotation.y = -Math.PI / 2;
-      lightMesh.scale.set(0.4, 0.4, 0.4); // Scale the light mesh to fit the road
-      lightMesh.traverse((child) => {
-        // @ts-ignore
-        if (child.isMesh) {
-          let material;
-          if (child.name === "Icosphere") {
-            material = new THREE.MeshStandardMaterial({
-              color: 0x00cc00, // Default yellow color for the light
-              emissive: 0x00ff00, // Add emissive color for the yellow light
-              emissiveIntensity: 0, // Adjust emissive intensity for better visibility
-            });
-            child.name = "Bulb Green"; // Rename the bulb mesh
-          } else if (child.name === "Icosphere001") {
-            material = new THREE.MeshStandardMaterial({
-              color: 0xcc0000, // Default yellow color for the light
-              emissive: 0xff0000, // Add emissive color for the yellow light
-              emissiveIntensity: 1, // Adjust emissive intensity for better visibility
-            });
-            child.name = "Bulb Red"; // Rename the bulb mesh
-          } else if (child.name === "Icosphere002") {
-            material = new THREE.MeshStandardMaterial({
-              color: 0xcccc00, // Default yellow color for the light
-              emissive: 0xffff00, // Add emissive color for the yellow light
-              emissiveIntensity: 0, // Adjust emissive intensity for better visibility
-            });
-            child.name = "Bulb Yellow"; // Rename the bulb mesh
+    }
+
+    if (
+      this.entity.children.find((child) =>
+        child.name.startsWith("traffic-light")
+      )
+    ) {
+      const existingLights = this.entity.children.filter((child) =>
+        child.name.startsWith("traffic-light")
+      ) as THREE.Mesh[];
+
+      for (let i = 0; i < this.lanes.length; i++) {
+        if (i < existingLights.length) {
+          const light = existingLights[i];
+          light.position.set(
+            (i - this.lanes.length / 2) * LANE_WIDTH + LANE_WIDTH / 2,
+            2.05,
+            0.4
+          );
+          light.castShadow = true; // Enable shadow casting for the light
+          light.receiveShadow = true; // Enable shadow receiving for the light
+        } else {
+          const lightClone = existingLights[0].clone();
+          lightClone.name = `traffic-light-${i}`;
+          if (lightClone) {
+            lightClone.position.set(
+              (i - this.lanes.length / 2) * LANE_WIDTH + LANE_WIDTH / 2,
+              2.05,
+              0.4
+            );
+            lightClone.castShadow = true; // Enable shadow casting for the light clone
+            lightClone.receiveShadow = true; // Enable shadow receiving for the light clone
+            this.entity.add(lightClone);
           } else {
-            // @ts-ignore
-            material = new THREE.MeshStandardMaterial({
-              color: 0x3a3a3a, // Default white color
-            });
+            console.warn("Traffic Light model not found for cloning.");
           }
-
+        }
+      }
+    } else {
+      gltfLoader.load("/models/roads/traffic-light.glb", (gltf) => {
+        const lightMesh = gltf.scene;
+        lightMesh.traverse((child) => {
           // @ts-ignore
-          child.material = material;
+          if (child.isMesh) {
+            child.castShadow = true; // Enable shadow casting for the light mesh
+            // child.receiveShadow = true; // Enable shadow receiving for the light mesh
+          }
+        });
+        lightMesh.rotation.y = -Math.PI / 2;
+        lightMesh.scale.set(0.4, 0.4, 0.4); // Scale the light mesh to fit the road
+        lightMesh.traverse((child) => {
+          // @ts-ignore
+          if (child.isMesh) {
+            let material;
+            if (child.name === "Icosphere") {
+              material = new THREE.MeshStandardMaterial({
+                color: 0x00cc00, // Default yellow color for the light
+                emissive: 0x00ff00, // Add emissive color for the yellow light
+                emissiveIntensity: 0, // Adjust emissive intensity for better visibility
+              });
+              child.name = "Bulb Green"; // Rename the bulb mesh
+            } else if (child.name === "Icosphere001") {
+              material = new THREE.MeshStandardMaterial({
+                color: 0xcc0000, // Default yellow color for the light
+                emissive: 0xff0000, // Add emissive color for the yellow light
+                emissiveIntensity: 1, // Adjust emissive intensity for better visibility
+              });
+              child.name = "Bulb Red"; // Rename the bulb mesh
+            } else if (child.name === "Icosphere002") {
+              material = new THREE.MeshStandardMaterial({
+                color: 0xcccc00, // Default yellow color for the light
+                emissive: 0xffff00, // Add emissive color for the yellow light
+                emissiveIntensity: 0, // Adjust emissive intensity for better visibility
+              });
+              child.name = "Bulb Yellow"; // Rename the bulb mesh
+            } else {
+              // @ts-ignore
+              material = new THREE.MeshStandardMaterial({
+                color: 0x3a3a3a, // Default white color
+              });
+            }
+
+            // @ts-ignore
+            child.material = material;
+          }
+        });
+
+        for (let i = 1; i < this.lanes.length; i++) {
+          const lightClone = lightMesh.clone();
+          lightClone.name = `traffic-light-${i}`;
+          lightClone.position.set(
+            (i - this.lanes.length / 2) * LANE_WIDTH + LANE_WIDTH / 2,
+            2.05,
+            0.4
+          );
+          lightClone.castShadow = true; // Enable shadow casting for the light clone
+          lightClone.receiveShadow = true; // Enable shadow receiving for the light clone
+          this.entity.add(lightClone);
         }
       });
-      lightMesh.name = "Traffic Light";
-
-      for (let i = 1; i < this.lanes.length; i++) {
-        const lightClone = lightMesh.clone();
-        lightClone.position.set(
-          (i - this.lanes.length / 2) * LANE_WIDTH + LANE_WIDTH / 2,
-          2.05,
-          0.4
-        );
-        lightClone.castShadow = true; // Enable shadow casting for the light clone
-        lightClone.receiveShadow = true; // Enable shadow receiving for the light clone
-        this.entity.add(lightClone);
-      }
-    });
+    }
   }
 }
 
@@ -288,6 +340,11 @@ export default class Road {
 
   get(): THREE.Group {
     return this.entity;
+  }
+
+  public updateState(state: IntersectionJson["roads"][number]): boolean {
+    console.log(state)
+    return true;
   }
 
   addVehicle(vehicle: Vehicle): void {
