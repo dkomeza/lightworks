@@ -3,7 +3,11 @@
   "module": "src/index.ts",
   "type": "module",
   "scripts": {
-    "dev": "bun run --hot src/index.ts"
+    "dev": "bun run --hot src/index.ts",
+    "build": "npm run build:frontend && npm run build:backend",
+    "build:frontend": "cd frontend && npm run build",
+    "build:backend": "tsc",
+    "start": "bun run dist/src/index.js" 
   },
   "devDependencies": {
     "@types/bun": "latest",

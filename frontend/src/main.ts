@@ -25,21 +25,21 @@ let commandQueue: Command[] = [
     startRoad: "east",
     endRoad: "south",
   },
-  {
-    type: "addVehicle",
-    vehicleId: "vehicle2",
-    startRoad: "west",
-    endRoad: "north",
-  },
-  {
-    type: "addVehicle",
-    vehicleId: "vehicle2",
-    startRoad: "north",
-    endRoad: "west",
-  },
-  {
-    type: "step",
-  },
+  // {
+  //   type: "addVehicle",
+  //   vehicleId: "vehicle2",
+  //   startRoad: "west",
+  //   endRoad: "north",
+  // },
+  // {
+  //   type: "addVehicle",
+  //   vehicleId: "vehicle2",
+  //   startRoad: "north",
+  //   endRoad: "west",
+  // },
+  // {
+  //   type: "step",
+  // },
   {
     type: "step",
   },
@@ -148,6 +148,38 @@ function createGround(scene: THREE.Scene) {
       );
     }
   );
+
+  const fogGeometry = new THREE.BoxGeometry(60, 60, 60);
+  const fogMaterial = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uCenter: { value: new THREE.Vector3(0, 0, 0) },
+      uRadius: { value: 50 },
+      uMaxRadius: { value: 70 },
+      uColor: { value: new THREE.Color(0xcccccc) },
+    },
+    vertexShader: `varying vec3 vPosition;
+  void main() {
+    vPosition = position;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }`,
+    fragmentShader: `varying vec3 vPosition;
+  uniform vec3 uCenter;
+  uniform float uRadius;
+  uniform float uMaxRadius;
+  uniform vec3 uColor;
+
+  void main() {
+    float dist = length(vPosition.xz - uCenter.xz);
+    float fogFactor = smoothstep(uRadius, uMaxRadius, dist);
+    gl_FragColor = vec4(uColor, fogFactor * 0.9);
+  }`,
+  });
+
+  const fogSphere = new THREE.Mesh(fogGeometry, fogMaterial);
+  fogSphere.position.set(0, 0, 0);
+  scene.add(fogSphere);
 }
 
 function onClick(
@@ -239,7 +271,7 @@ async function init() {
   await API.init();
   await API.reset();
 
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < 1; i++) {
     await simulationStep();
   }
 
@@ -294,7 +326,7 @@ function handleFileUpload(event: Event) {
 }
 
 async function simulationStep() {
-  if (!intersection) {
+  if (!intersection || intersection.isBusy()) {
     return;
   }
   // Process commands from the queue

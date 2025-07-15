@@ -9,9 +9,11 @@
 
     /* Bundler mode */
     "moduleResolution": "bundler",
-    "allowImportingTsExtensions": true,
+    // "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
-    "noEmit": true,
+    "outDir": "dist",
+    "declaration": true,
+    "declarationMap": true,
 
     /* Linting */
     "skipLibCheck": true,
@@ -25,5 +27,8 @@
       "@/*": ["src/*"],
       "@shared/*": ["shared/*"],
     },
-  }
+
+    /* Type checking */
+  },
+  "include": ["src/**/*", "shared/**/*"],
 }

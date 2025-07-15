@@ -12,9 +12,9 @@ export enum TurnDirection {
 }
 
 export enum LightState {
-  RED = 0,
-  YELLOW = 1,
-  GREEN = 2,
+  RED = 1,
+  YELLOW = 2,
+  GREEN = 4,
 }
 
 export type History = {

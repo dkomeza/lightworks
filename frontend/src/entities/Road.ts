@@ -28,7 +28,6 @@ class RoadLights {
     this.entity.position.set(0, -0.05, 0);
 
     if (this.entity.getObjectByName("Handler")) {
-      console.log("Handler already exists, just change the scale.");
       const handler = this.entity.getObjectByName("Handler") as THREE.Mesh;
       handler.geometry.computeBoundingBox();
       if (!handler.geometry.boundingBox) {
@@ -39,7 +38,13 @@ class RoadLights {
         handler.geometry.boundingBox.max.z - handler.geometry.boundingBox.min.z;
       const targetWidth = LANE_WIDTH * this.lanes.length + 2; // Width of the light based on the number of lanes
       const scale = targetWidth / width;
-      handler.scale.set(scale, 4, scale); // Scale the light mesh to fit the road
+
+      gsap.to(handler.scale, {
+        duration: 0.2,
+        x: scale,
+        z: scale,
+        ease: "power1.inOut",
+      });
     } else {
       gltfLoader.load("/models/roads/sign-highway-wide.glb", (gltf) => {
         const lightMesh = gltf.scene.children[0] as THREE.Mesh;
@@ -92,7 +97,7 @@ export class Lane {
     this.light = state.light;
     this.entity = this.render();
     this.updateArrow(); // Update the arrow based on the lane type
-    this.updateLightState(); // Update the light state based on the initial state
+    this.updateLightState(this.light); // Update the light state based on the initial state
 
     state.vehicles.forEach((vehicle, i) => {
       const newVehicle = new Vehicle(vehicle);
@@ -183,6 +188,7 @@ export class Lane {
         }
       });
 
+      lightMesh.name = "traffic-light"; // Name the light mesh
       this.entity.add(lightMesh); // Add the light mesh to the lane entity
       lightMesh.position.set(this.size.width / 2, 2.05, 0.4); // Position the light mesh above the lane
     });
@@ -202,7 +208,7 @@ export class Lane {
     }
   }
 
-  private updateLightState(): void {
+  private async updateLightState(light: LightState): Promise<void> {
     const lightMesh = this.entity.getObjectByName(
       "traffic-light"
     ) as THREE.Mesh;
@@ -211,20 +217,56 @@ export class Lane {
       return;
     }
 
-    lightMesh.children
-      .filter((child) => {
-        child.name.startsWith("Bulb");
-      })
-      .forEach((b) => {
-        const bulb = b as THREE.Mesh;
-        const bulbState = this.bulbNameToState(bulb.name);
-        console.log(bulb.name, this.light);
-        if (bulbState === this.light) {
-          (bulb.material as THREE.MeshStandardMaterial).emissiveIntensity = 1; // Set emissive intensity for the active light
-        } else {
-          (bulb.material as THREE.MeshStandardMaterial).emissiveIntensity = 0; // Set emissive intensity to 0 for inactive lights
+    const steps: { lights: number; duration: number }[] = [];
+
+    if (this.light !== light) {
+      switch (light) {
+        case LightState.GREEN:
+          steps.push({
+            lights: LightState.RED | LightState.YELLOW,
+            duration: 0.5,
+          }); // Transition to RED and YELLOW
+          break;
+        case LightState.RED:
+          steps.push({ lights: LightState.YELLOW, duration: 1 }); // Transition to GREEN and YELLOW
+      }
+    }
+    steps.push({
+      lights: light,
+      duration: 0,
+    });
+
+    for (const step of steps) {
+      const lightState = step.lights;
+      const duration = step.duration;
+
+      const container = lightMesh.children[0];
+      if (!container) {
+        console.warn("No container found for the light mesh.");
+        return;
+      }
+
+      container.children.forEach((child) => {
+        if (child.name.startsWith("Bulb")) {
+          const bulbState = this.bulbNameToState(child.name);
+          const intensity = bulbState & lightState ? 1 : 0; // Check if the bulb state matches the light state
+
+          (
+            (child as THREE.Mesh).material as THREE.MeshStandardMaterial
+          ).emissiveIntensity = intensity; // Set emissive intensity based on the light state
         }
       });
+
+      if (duration > 0) {
+        await new Promise((resolve) => {
+          setTimeout(() => {
+            resolve(true);
+          }, duration * 1000);
+        });
+      }
+    }
+
+    this.light = light;
   }
 
   private updateArrow(): void {
@@ -286,7 +328,7 @@ export class Lane {
     }
   }
 
-  private updateVehicles(state: VehicleState[]): void {
+  private async updateVehicles(state: VehicleState[]): Promise<void> {
     const vehiclesToRemove = this.vehicles.filter(
       (v) => !state.some((sv) => sv.id === v.id)
     );
@@ -394,17 +436,16 @@ export class Lane {
     return this.entity;
   }
 
-  public updateState(state: LaneState): void {
+  public async updateState(state: LaneState): Promise<void> {
     if (this.light !== state.light) {
-      this.light = state.light;
-      this.updateLightState(); // Update the light state if it has changed
+      await this.updateLightState(state.light); // Update the light state if it has changed
     }
     if (this.type !== state.type) {
       this.type = state.type;
       this.updateArrow(); // Update the arrow if the type has changed
     }
 
-    this.updateVehicles(state.vehicles); // Update vehicles based on the new state
+    await this.updateVehicles(state.vehicles); // Update vehicles based on the new state
   }
 }
 
@@ -431,7 +472,7 @@ export default class Road {
           id: `return-lane-${crypto.randomUUID()}`,
           type: 0,
           vehicles: [],
-          light: 0,
+          light: LightState.RED, // Default light state for the return lane
         },
         this
       )
@@ -473,7 +514,9 @@ export default class Road {
     return this.entity;
   }
 
-  public updateState(state: IntersectionJson["roads"][number]): boolean {
+  public async updateState(
+    state: IntersectionJson["roads"][number]
+  ): Promise<boolean> {
     let roadChanged = false;
 
     for (const lane of state.lanes) {
@@ -611,6 +654,8 @@ export default class Road {
     const totalWidth = width * this.lanes.length; // Total width of the road based on the number of lanes
     let offset = -totalWidth / 2; // Offset to center the road
 
+    this.lights.render();
+
     for (const lane of this.lanes) {
       const laneMesh = lane.get();
       laneMesh.position.x = offset; // Center the lane on the road
@@ -624,7 +669,6 @@ export default class Road {
     this.drawLaneMarkings(); // Draw lane markings on the road
     this.drawAddButton(); // Draw the add button if there are less than 3 lanes
 
-    this.lights.render();
     this.initialized = true; // Mark the road as initialized
   }
 }

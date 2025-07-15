@@ -1,4 +1,3 @@
-import type VolatileFile from "formidable/VolatileFile";
 import * as fs from "fs";
 import { Writable } from "stream";
 import type { Command } from "@shared/types";
@@ -89,7 +88,7 @@ export class ResultWritable extends Writable {
   }
 }
 
-export function fileHandler(file?: VolatileFile): ResultWritable {
+export function fileHandler(file?: any): ResultWritable {
   return new ResultWritable();
 }
 

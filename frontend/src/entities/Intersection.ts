@@ -1,26 +1,29 @@
 import * as THREE from "three";
 import Road from "./Road";
 import { textureLoader } from "@/utils/loader";
-import { Direction, type IntersectionJson } from "@shared/types";
+import { type IntersectionJson } from "@shared/types";
 
 export default class Intersection {
   entity: THREE.Group;
   roads: Road[] = []; // Array to hold roads connected to the intersection
+  private _isBusy: boolean;
 
   private intersectionMaterial: THREE.MeshStandardMaterial | null = null; // Cached material for the intersection mesh
 
   constructor(state: IntersectionJson) {
     this.entity = new THREE.Group();
     this.entity.name = "Intersection";
+    this._isBusy = true;
 
     state.roads.forEach((roadData) => {
       const road = new Road(roadData, this);
       this.roads.push(road);
-      this.entity.add(road.get()); // Add the road to the intersection entity
+      this.entity.add(road.get());
     });
 
     const intersectionMesh = this.createIntersectionMesh();
     this.entity.add(intersectionMesh);
+    this._isBusy = false;
   }
 
   private loadTextures(): THREE.MeshStandardMaterial {
@@ -113,23 +116,23 @@ export default class Intersection {
     return mesh;
   }
 
-  get(): THREE.Group {
+  public get(): THREE.Group {
     return this.entity;
   }
 
-  public updateState(state: IntersectionJson): void {
+  public async updateState(state: IntersectionJson): Promise<void> {
+    this._isBusy = true;
     let roadsChanged = false;
 
-    // Update roads based on the new state
-    this.roads.forEach((road) => {
+    for (const road of this.roads) {
       const roadData = state.roads.find((r) => r.id === road.id);
       if (roadData) {
-        const res = road.updateState(roadData);
+        const res = await road.updateState(roadData);
         if (res) {
           roadsChanged = true;
         }
       }
-    });
+    }
 
     // If roads have changed, update the intersection mesh
     if (roadsChanged) {
@@ -141,5 +144,11 @@ export default class Intersection {
         this.entity.remove(oldMesh);
       }
     }
+
+    this._isBusy = false;
+  }
+
+  public isBusy(): boolean {
+    return this._isBusy;
   }
 }

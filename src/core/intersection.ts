@@ -393,17 +393,17 @@ export default class Intersection {
   }
 
   private step(): void {
-    this.selectGreenLanes();
-
-    // Move vehicles based on the green lanes
-    this.moveVehicles();
-
     // Clear the light states for all lanes
     for (const road of this.roads) {
       for (const lane of road.lanes) {
         lane.lightState = LightState.RED; // Reset all lanes to red
       }
     }
+
+    this.selectGreenLanes();
+
+    // Move vehicles based on the green lanes
+    this.moveVehicles();
 
     // Process each vehicle in the roads (add annoyance and wait)
     for (const road of this.roads) {
