@@ -18,53 +18,7 @@ const stats = new Stats();
 let intersection: Intersection | null = null;
 let scene: THREE.Scene | null = null;
 
-let commandQueue: Command[] = [
-  {
-    type: "addVehicle",
-    vehicleId: "vehicle1",
-    startRoad: "east",
-    endRoad: "south",
-  },
-  // {
-  //   type: "addVehicle",
-  //   vehicleId: "vehicle2",
-  //   startRoad: "west",
-  //   endRoad: "north",
-  // },
-  // {
-  //   type: "addVehicle",
-  //   vehicleId: "vehicle2",
-  //   startRoad: "north",
-  //   endRoad: "west",
-  // },
-  // {
-  //   type: "step",
-  // },
-  {
-    type: "step",
-  },
-  // {
-  //   type: "step",
-  // },
-  // {
-  //   type: "addVehicle",
-  //   vehicleId: "vehicle3",
-  //   startRoad: "west",
-  //   endRoad: "south",
-  // },
-  // {
-  //   type: "addVehicle",
-  //   vehicleId: "vehicle4",
-  //   startRoad: "west",
-  //   endRoad: "south",
-  // },
-  // {
-  //   type: "step",
-  // },
-  // {
-  //   type: "step",
-  // },
-];
+let commandQueue: Command[] = [];
 
 function sceneSetup() {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
