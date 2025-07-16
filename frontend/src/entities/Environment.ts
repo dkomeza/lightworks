@@ -54,7 +54,6 @@ const environment: EnvironmentItem[] = [
 ];
 
 export default function setupEnvironment(scene: THREE.Scene) {
-  return;
   const environmentGroup = new THREE.Group();
   environmentGroup.name = "Environment";
 
