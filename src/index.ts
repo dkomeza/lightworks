@@ -1,7 +1,7 @@
-import { parseCliArgs } from "./utils/validate-cli";
-import { parseFile } from "./core/parser";
-import startSimultaion from "./core/core";
-import createApi from "./api/api";
+import { parseCliArgs } from "./utils/validate-cli.js";
+import { parseFile } from "./core/parser.js";
+import startSimultaion from "./core/core.js";
+import createApi from "./api/api.js";
 
 const args = process.argv.slice(2);
 

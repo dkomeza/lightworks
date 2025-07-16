@@ -1,6 +1,6 @@
 import * as fs from "fs";
 import { Writable } from "stream";
-import type { Command } from "@shared/types";
+import type { Command } from "../../shared/types.js";
 
 type ParserResult = {
   commands: Command[];

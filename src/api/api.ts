@@ -1,6 +1,6 @@
 import express from "express";
-import { getIntersection, resetIntersection } from "@/core/core";
-import type { Command } from "@shared/types";
+import { getIntersection, resetIntersection } from "../core/core.js";
+import type { Command } from "../../shared/types.js";
 
 const app = express();
 app.use(express.json());

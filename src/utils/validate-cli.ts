@@ -1,4 +1,4 @@
-import type { Result } from ".";
+import type { Result } from "./index.js";
 
 type CLIArgs = {
   input: string;

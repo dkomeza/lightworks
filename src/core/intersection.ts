@@ -5,7 +5,7 @@ import {
   type Command,
   LightState,
   TurnDirection,
-} from "@shared/types";
+} from "../../shared/types.js";
 
 type Movement = {
   from: Direction;

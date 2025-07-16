@@ -1,6 +1,6 @@
-import { saveOutput } from "@/core/parser";
-import Intersection from "@/core/intersection";
-import type { Command } from "@shared/types";
+import { saveOutput } from "./parser.js";
+import Intersection from "./intersection.js";
+import type { Command } from "../../shared/types.js";
 
 let static_intersection: Intersection | null = null;
 
