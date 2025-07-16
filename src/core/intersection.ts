@@ -295,7 +295,7 @@ export default class Intersection {
    * @param b - The second movement.
    * @returns True if both movements can happen simultaneously, false otherwise.
    */
-  private canBothGo(a: Movement, b: Movement): boolean {
+  public canBothGo(a: Movement, b: Movement): boolean {
     if (a.to === b.to) return false; // Same destination, conflict
     if (a.from === b.from) return true; // Same road, different lanes (always safe)
 
@@ -317,6 +317,72 @@ export default class Intersection {
     }
 
     return false;
+  }
+
+  private constructConnectionMatrix(candidates: Candidate[]) {
+    const matrix = Array.from({ length: candidates.length }, () =>
+      Array(candidates.length).fill(false)
+    );
+
+    for (let i = 0; i < candidates.length; i++) {
+      for (let j = 0; j < candidates.length; j++) {
+        if (i === j) continue; // Skip self-comparison
+        matrix[i][j] = !this.canBothGo(
+          {
+            from: candidates[i].from,
+            to: candidates[i].to,
+            turn: candidates[i].turn,
+          },
+          {
+            from: candidates[j].from,
+            to: candidates[j].to,
+            turn: candidates[j].turn,
+          }
+        );
+      }
+    }
+
+    return matrix;
+  }
+
+  private selectMWIS(candidate: Candidate[], matrix: boolean[][]) {
+    const n = candidate.length;
+    let bestScore = 0;
+    let bestSet: number[] = [];
+
+    const isIndependent = (subset: number[]) => {
+      for (let i = 0; i < subset.length; i++) {
+        for (let j = i + 1; j < subset.length; j++) {
+          if (matrix[subset[i]][subset[j]]) {
+            return false; // Found a conflict
+          }
+        }
+      }
+      return true; // No conflicts found
+    };
+
+    for (let mask = 0; mask < 1 << n; mask++) {
+      const subset: number[] = [];
+      let totalWeight = 0;
+
+      for (let i = 0; i < n; i++) {
+        if ((mask >> i) & 1) {
+          subset.push(i);
+          totalWeight += candidate[i].score;
+        }
+      }
+
+      if (
+        isIndependent(subset) &&
+        (totalWeight > bestScore ||
+          (totalWeight === bestScore && subset.length > bestSet.length))
+      ) {
+        bestScore = totalWeight;
+        bestSet = subset;
+      }
+    }
+
+    return bestSet.map((index) => candidate[index]);
   }
 
   private selectGreenLanes() {
@@ -348,26 +414,15 @@ export default class Intersection {
       }
     }
 
-    // Sort candidates by score in descending order
-    candidates.sort((a, b) => b.score - a.score);
-    const greenLanes: Movement[] = [];
+    const connectionMatrix = this.constructConnectionMatrix(candidates);
 
-    for (const candidate of candidates) {
-      // Check if the candidate can go without conflict with existing green lanes
-      if (greenLanes.every((green) => this.canBothGo(green, candidate))) {
-        greenLanes.push({
-          from: candidate.from,
-          to: candidate.to,
-          turn: candidate.turn,
-        });
-      }
-    }
+    const selectedCandidates = this.selectMWIS(candidates, connectionMatrix);
 
     // Set the green lanes for the roads
-    for (const movement of greenLanes) {
-      const road = this.roads[movement.from];
+    for (const candidate of selectedCandidates) {
+      const road = this.roads[candidate.from];
       const lane = road.lanes.find(
-        (l) => (l.type & movement.turn) === movement.turn
+        (l) => (l.type & candidate.turn) === candidate.turn
       );
       if (!lane) continue; // Skip if no lane found for the movement
       lane.setLightState(LightState.GREEN); // Set the lane light to green
