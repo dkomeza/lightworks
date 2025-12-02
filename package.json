@@ -20,7 +20,7 @@
     "typescript": "^5.0.0"
   },
   "dependencies": {
-    "express": "^5.1.0",
+    "express": "^5.2.0",
     "formidable": "^3.5.4"
   }
 }
